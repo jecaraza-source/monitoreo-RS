@@ -22,6 +22,9 @@ su propio documento de `docs/`.
   1 dic 2026 a mediodía, pero los envíos y trabajos se encolan para `now()`. Desde esa fecha ya no había nada que
   tomar, y la prueba `db` fallaba también en `main`. El reloj fijo pasa al 2099, con lo mismo que comprobar (horas
   de silencio, reintentos, etapas).
+- **Dependencias:** `npm audit fix` (sin `--force`) subió parches de herramientas de desarrollo: `cross-spawn` 7.0.6
+  → 7.1.2 (aviso crítico), `minimatch` 11.0.9 → 11.0.13 y `semver` 7.8.5 → 7.8.6 / 6.3.1 → 6.3.2. Sólo cambia el
+  lockfile; `npm audit`: 0.
 - **Activación:** deploy; sin SQL. En Fuentes, editar la fuente que lee el perfil y elegir el autor.
 
 ## Selectores completos y confirmaciones propias (27 nov 2026, base `8cb364f`)
