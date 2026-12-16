@@ -12,8 +12,10 @@ create function pg_temp.login(p_user uuid) returns void language sql as $$
 $$;
 create temp table ids (k text primary key, v uuid) on commit drop;
 grant all on ids to service_role, authenticated;
+-- The worker's clock is far in the future: jobs are queued for now(), so a fixed date that
+-- has already passed would find nothing to claim.
 create function pg_temp.at(p_minutes integer default 0) returns timestamptz language sql as $$
-  select '2026-12-01 07:00-06'::timestamptz + make_interval(mins => p_minutes)
+  select '2099-12-01 07:00-06'::timestamptz + make_interval(mins => p_minutes)
 $$;
 
 select pg_temp.service();

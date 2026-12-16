@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UNOFFICIAL_NETWORKS, type UnofficialNetwork } from "@/lib/connectors/networks";
 import type { SourceType } from "@/lib/connectors/types";
 import { clearSourceSecret, saveSource } from "@/lib/sources/actions";
-import type { ConnectorInfo, SourceView } from "@/lib/sources/data";
+import type { CatalogOption, ConnectorInfo, SourceView } from "@/lib/sources/data";
+import { OptionSelect } from "@/components/inbox/option-select";
 
+const PLATFORM_LABEL: Record<string, string> = { rss: "Sitio", meta: "Facebook", youtube: "YouTube", x: "X", bluesky: "Bluesky" };
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const bool = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
 
@@ -20,8 +22,11 @@ export function SourceForm({
   connectors,
   editing,
   canConnectUnofficial,
+  catalog = [],
   onDone,
 }: {
+  /** Verified authors an unofficial source can be linked to. */
+  catalog?: CatalogOption[];
   connectors: ConnectorInfo[];
   /** Only admins connect or reconfigure unofficial sources. */
   canConnectUnofficial: boolean;
@@ -42,6 +47,8 @@ export function SourceForm({
   const [account, setAccount] = useState(str(cfg.account));
   const [subreddit, setSubreddit] = useState(str(cfg.subreddit));
   const [task, setTask] = useState(str(cfg.task));
+  const linkedId = cfg.author && typeof cfg.author === "object" ? str((cfg.author as Record<string, unknown>).id) : "";
+  const [authorId, setAuthorId] = useState<string | null>(linkedId || null);
   const [network, setNetwork] = useState<UnofficialNetwork | "">((str(cfg.network) as UnofficialNetwork) || "");
   const [includeComments, setIncludeComments] = useState(bool(cfg.includeComments, true));
   const [requireMatch, setRequireMatch] = useState(bool(cfg.requireMatch, info.defaultRequireMatch));
@@ -58,9 +65,9 @@ export function SourceForm({
       type === "rss"
         ? { url, outletName: outletName || undefined, requireMatch }
         : type === "rss_bridge"
-          ? { url, network: network || undefined, requireMatch }
+          ? { url, network: network || undefined, verifiedAuthorId: authorId ?? undefined, requireMatch }
           : type === "apify"
-            ? { task, network: network || undefined, requireMatch }
+            ? { task, network: network || undefined, verifiedAuthorId: authorId ?? undefined, requireMatch }
         : type === "meta"
           ? { pageId, includeComments, requireMatch }
           : type === "bluesky"
@@ -106,7 +113,8 @@ export function SourceForm({
           <p>
             <strong>Fuente no oficial.</strong> Lee contenido público mediante un servicio de terceros, fuera de la API
             oficial de la red: puede ir contra sus términos de uso y dejar de funcionar sin aviso. Lo que capture se
-            marca como «no oficial» en la bandeja y en los reportes, y los autores no se guardan. Sólo administración
+            marca como «no oficial» en la bandeja y en los reportes, y los autores no se guardan (salvo la cuenta del catálogo
+            que ligues abajo). Sólo administración
             puede conectarla o cambiarla.
           </p>
         </div>
@@ -152,6 +160,22 @@ export function SourceForm({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="flex flex-col gap-2 md:col-span-2">
+            <span className="text-sm font-medium">Autor verificado (opcional)</span>
+            <OptionSelect
+              label="Autor verificado"
+              value={authorId}
+              onChange={setAuthorId}
+              emptyLabel="Ninguno: las publicaciones entran sin autor"
+              className="w-full max-w-xl"
+              options={catalog.map((a) => ({ value: a.id, label: `${a.name} · ${PLATFORM_LABEL[a.platform] ?? a.platform} · ${a.handle}` }))}
+            />
+            <p className="text-xs text-muted-foreground">
+              Sólo si esta fuente lee <strong>una sola cuenta</strong> del catálogo de autores verificados (un medio o una figura
+              pública): sus publicaciones aparecerán con ese nombre en la bandeja y en el dashboard. Las de otras cuentas
+              (comentarios, respuestas) siguen sin autor. Si el autor se revoca del catálogo, deja de mostrarse su nombre.
+            </p>
           </div>
         </div>
       )}

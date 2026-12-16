@@ -156,3 +156,17 @@ export async function getXSearches(member: Member): Promise<{ rows: XSearchRow[]
   }
   return { rows, input: JSON.stringify(tweetScraperInput(rows.map((r) => r.search)), null, 2) };
 }
+
+/** Catalog entries in force an unofficial source can be linked to (one account per source). */
+export type CatalogOption = { id: string; platform: string; handle: string; name: string };
+
+export async function getCatalogOptions(member: Member): Promise<CatalogOption[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("verified_authors")
+    .select("id, platform, handle, display_name")
+    .eq("org_id", member.orgId)
+    .is("revoked_at", null)
+    .order("display_name");
+  return (data ?? []).map((a) => ({ id: a.id, platform: a.platform, handle: a.handle, name: a.display_name }));
+}

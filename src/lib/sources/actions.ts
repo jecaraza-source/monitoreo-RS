@@ -51,7 +51,27 @@ export async function saveSource(input: unknown): Promise<SourceActionResult<{ i
   if (!connector.enabled) return { ok: false, message: `${connector.label}: este conector aún no está disponible.` };
   // The database enforces it too (guard_unofficial_source); checked here for a clear message.
   if (!connector.official && member.role !== "admin") return UNOFFICIAL_ADMIN_ONLY;
-  const config = connector.configSchema.safeParse(parsed.data.config);
+
+  // The linked author comes from the catalog, never from the browser: only its id is accepted.
+  const { verifiedAuthorId, author: _ignored, ...rawConfig } = parsed.data.config;
+  void _ignored;
+  let linked: Record<string, unknown> | undefined;
+  if (verifiedAuthorId !== undefined && verifiedAuthorId !== null && verifiedAuthorId !== "") {
+    if (type !== "apify" && type !== "rss_bridge") return { ok: false, message: "Sólo las fuentes no oficiales se ligan a un autor verificado." };
+    const authorId = idSchema.safeParse(verifiedAuthorId);
+    if (!authorId.success) return { ok: false, message: "Autor verificado inválido." };
+    const supabaseRead = await createClient();
+    const { data: entry } = await supabaseRead
+      .from("verified_authors")
+      .select("id, platform, handle, display_name")
+      .eq("id", authorId.data)
+      .eq("org_id", member.orgId)
+      .is("revoked_at", null)
+      .maybeSingle();
+    if (!entry) return { ok: false, message: "Ese autor ya no está en el catálogo de autores verificados." };
+    linked = { id: entry.id, platform: entry.platform, handle: entry.handle, name: entry.display_name };
+  }
+  const config = connector.configSchema.safeParse(linked ? { ...rawConfig, author: linked } : rawConfig);
   if (!config.success) return { ok: false, message: config.error.issues[0]?.message ?? "Configuración inválida." };
 
   const supabase = await createClient();

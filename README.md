@@ -333,8 +333,10 @@ Los autores de comentarios (ciudadanos) no se guardan; sólo medios y páginas o
 Las fuentes **no oficiales** (`rss_bridge`, `apify`) leen contenido público fuera de la API oficial de la red:
 pueden ir contra sus términos de uso y dejar de funcionar sin aviso. Son decisión de la administración: sólo un
 admin las conecta o cambia (la base lo exige con `guard_unofficial_source`); comunicación puede probarlas,
-pausarlas o borrarlas. Se marcan «No oficial» en Fuentes y en la bandeja, los reportes lo indican, y nunca
-guardan autores.
+pausarlas o borrarlas. Se marcan «No oficial» en Fuentes y en la bandeja, y los reportes lo indican. No guardan
+autores, salvo que la fuente lea **una sola cuenta** del catálogo de autores verificados y administración la ligue
+a ella («Autor verificado» en el formulario): entonces sus publicaciones llevan ese nombre mientras la entrada siga
+vigente, y las de otras cuentas (comentarios, respuestas) siguen sin autor.
 
 **Autores verificados (etapa 10):**
 

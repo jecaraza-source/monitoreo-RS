@@ -2,11 +2,15 @@
 // of a saved Apify task (an actor that scrapes a network, with its input and
 // schedule set up in Apify). Running and scheduling the scraper stays in
 // Apify; this connector only reads results with the server's APIFY_TOKEN.
-// Actors name their fields differently, so the common ones are mapped; authors
-// are never stored (a scraper cannot prove who an account is).
+// Actors name their fields differently, so the common ones are mapped. Authors
+// are not stored (a scraper cannot prove who an account is), unless an admin
+// linked the source to one account of the catalog of verified authors: then
+// the items of that account are tagged with it, and items that name another
+// account (comments, replies) stay anonymous.
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { fetchJson } from "./http.ts";
+import { catalogAuthorRef, catalogAuthorSchema, sameAccount, type CatalogAuthor } from "./catalog-author.ts";
 import { NETWORK_VALUES } from "./networks.ts";
 import { clampText, htmlToText } from "./text.ts";
 import { ConnectorError, resolveContext, type Connector, type CoverageLimit, type NormalizedMention } from "./types.ts";
@@ -26,6 +30,7 @@ export const apifyConfigSchema = z.object({
     .transform((v) => v.replace("/", "~"))
     .refine((v) => /^[A-Za-z0-9][A-Za-z0-9._-]{1,99}(~[A-Za-z0-9._-]{1,100})?$/.test(v), "Escribe la tarea como usuario~nombre-de-tarea o su ID."),
   network: z.enum(NETWORK_VALUES, "Elige la red que lee la tarea."),
+  author: catalogAuthorSchema,
   requireMatch: z.boolean().optional(),
 });
 export type ApifyConfig = z.infer<typeof apifyConfigSchema>;
@@ -65,7 +70,23 @@ function webLink(value: string | null): string | null {
   }
 }
 
-export function toMention(item: Item, now: Date): NormalizedMention | null {
+/** The account an item says it comes from, in the fields the common actors use. */
+export function itemAccounts(item: Item): string[] {
+  const nested = (v: unknown, keys: string[]) =>
+    v && typeof v === "object" ? keys.map((k) => (v as Record<string, unknown>)[k]) : [];
+  return [
+    item.ownerUsername,
+    item.username,
+    item.pageName,
+    item.facebookUrl,
+    item.pageUrl,
+    ...nested(item.author, ["userName", "username", "screen_name", "url"]),
+    ...nested(item.user, ["screen_name", "username", "profileUrl", "id"]),
+    ...nested(item.authorMeta, ["name"]),
+  ].filter((v): v is string => typeof v === "string" && v.trim() !== "");
+}
+
+export function toMention(item: Item, now: Date, linked?: CatalogAuthor): NormalizedMention | null {
   const body = text(item, ["text", "fullText", "full_text", "caption", "content", "message", "description", "title"]);
   const clean = body ? clampText(htmlToText(body)) : "";
   if (!clean) return null;
@@ -78,7 +99,7 @@ export function toMention(item: Item, now: Date): NormalizedMention | null {
     text: clean,
     publishedAt: (date && date < now ? date : now).toISOString(),
     kind: "post",
-    author: null,
+    author: linked && sameAccount(itemAccounts(item), linked) ? catalogAuthorRef(linked) : null,
     metrics: Object.fromEntries(
       Object.entries({
         likes: count(item, ["likesCount", "likeCount", "likes", "diggCount", "reactionsCount", "favoriteCount"]),
@@ -142,7 +163,7 @@ export const apifyConnector: Connector<ApifyConfig> = {
       if (date) oldestDated = Math.min(oldestDated ?? Infinity, date.getTime());
       // Newer than the window end: left for the run that covers it.
       if (date && (date.getTime() <= floor || date.getTime() > until)) continue;
-      const mention = toMention(item, now);
+      const mention = toMention(item, now, source.config.author);
       if (mention) mentions.push(mention);
     }
 
