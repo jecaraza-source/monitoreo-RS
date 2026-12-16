@@ -14,7 +14,7 @@ import {
   testSource,
   type TestResult,
 } from "@/lib/sources/actions";
-import type { ConnectorInfo, SourceView } from "@/lib/sources/data";
+import type { CatalogOption, ConnectorInfo, SourceView } from "@/lib/sources/data";
 import { cn } from "@/lib/utils";
 import { UNOFFICIAL_NETWORKS } from "@/lib/connectors/networks";
 import { SourceForm } from "./source-form";
@@ -41,7 +41,10 @@ function describe(source: SourceView): string {
   }
   if (source.type === "rss_bridge" || source.type === "apify") {
     const network = UNOFFICIAL_NETWORKS[c.network as keyof typeof UNOFFICIAL_NETWORKS];
-    return [network, source.type === "apify" ? `tarea ${String(c.task ?? "")}` : String(c.url ?? "")].filter(Boolean).join(" · ");
+    const author = c.author && typeof c.author === "object" ? (c.author as { name?: string }).name : null;
+    return [network, source.type === "apify" ? `tarea ${String(c.task ?? "")}` : String(c.url ?? ""), author ? `autor: ${author}` : null]
+      .filter(Boolean)
+      .join(" · ");
   }
   if (source.type === "reddit") {
     return [c.query ? `“${String(c.query)}”` : null, c.subreddit ? `r/${String(c.subreddit)}` : null].filter(Boolean).join(" · ");
@@ -53,7 +56,9 @@ export function SourcesManager({
   connectors,
   sources,
   canConnectUnofficial,
+  catalog = [],
 }: {
+  catalog?: CatalogOption[];
   connectors: ConnectorInfo[];
   sources: SourceView[];
   /** Only admins connect or reconfigure unofficial sources. */
@@ -103,6 +108,7 @@ export function SourcesManager({
               connectors={connectors}
               editing={editing === "new" ? null : editing}
               canConnectUnofficial={canConnectUnofficial}
+              catalog={catalog}
               onDone={() => setEditing(null)}
             />
           </CardContent>

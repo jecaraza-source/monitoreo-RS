@@ -3,6 +3,23 @@
 Una entrada por etapa del prompt maestro, de la más reciente a la más antigua. El detalle de cada etapa vive en
 su propio documento de `docs/`.
 
+## Fuentes no oficiales ligadas a un autor verificado (16 dic 2026, base `cc2a86f`)
+
+- **Por qué:** el titular dio de alta perfiles en Autores verificados esperando ver sus publicaciones. El catálogo
+  sólo nombra autores de lo que ya se captura; las fuentes no oficiales (Apify, Puente RSS) no guardaban autor, así
+  que lo que trajeran de esos perfiles no aparecía con su nombre.
+- **Cambio:** las fuentes `apify` y `rss_bridge` aceptan un «Autor verificado (opcional)», elegido del catálogo
+  vigente.
+  - El servidor lo resuelve por id (`saveSource`); el navegador nunca manda plataforma ni cuenta.
+  - El conector etiqueta los elementos con esa cuenta, y `upsert_authors` pone el nombre sólo mientras la entrada
+    siga vigente: revocada, vuelven a seudónimo.
+  - En Apify, un elemento que nombra otra cuenta (comentario, respuesta) sigue sin autor
+    (`connectors/catalog-author.ts`).
+  - Fuentes muestra «autor: …» en la fuente.
+- **Pruebas:** unitarias 464, con la atribución (4); e2e: una tarea de Apify ligada a un autor del catálogo, al
+  ejecutarse, deja la publicación con ese autor. Batería completa: 81 pasan, 11 omitidas.
+- **Activación:** deploy; sin SQL. En Fuentes, editar la fuente que lee el perfil y elegir el autor.
+
 ## Selectores completos y confirmaciones propias (27 nov 2026, base `8cb364f`)
 
 - **Selectores:** la lista de opciones medía lo mismo que el botón y recortaba el texto (en Radar Social, «Tipo de

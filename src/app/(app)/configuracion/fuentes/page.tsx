@@ -5,17 +5,18 @@ import { SourcesManager } from "@/components/sources/sources-manager";
 import { XSearches } from "@/components/sources/x-searches";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireSection } from "@/lib/auth/session";
-import { connectorInfo, getOpenFailures, getRecentRuns, getSources, getXSearches } from "@/lib/sources/data";
+import { connectorInfo, getCatalogOptions, getOpenFailures, getRecentRuns, getSources, getXSearches } from "@/lib/sources/data";
 
 export const metadata: Metadata = { title: "Fuentes" };
 
 export default async function SourcesPage() {
   const member = await requireSection("/configuracion/fuentes");
-  const [sources, runs, failures, xSearches] = await Promise.all([
+  const [sources, runs, failures, xSearches, catalog] = await Promise.all([
     getSources(member),
     getRecentRuns(member),
     getOpenFailures(member),
     getXSearches(member),
+    getCatalogOptions(member),
   ]);
 
   return (
@@ -25,7 +26,7 @@ export default async function SourcesPage() {
         interacciones) y asigna la consulta que lo capturó. Si una corrida alcanza un tope, la siguiente lee lo que
         faltó. Las menciones entran como pendientes de clasificar.
       </p>
-      <SourcesManager connectors={connectorInfo()} sources={sources} canConnectUnofficial={member.role === "admin"} />
+      <SourcesManager connectors={connectorInfo()} sources={sources} canConnectUnofficial={member.role === "admin"} catalog={catalog} />
       <XSearches rows={xSearches.rows} input={xSearches.input} />
       <Card>
         <CardHeader>
