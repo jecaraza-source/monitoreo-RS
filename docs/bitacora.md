@@ -18,6 +18,10 @@ su propio documento de `docs/`.
   - Fuentes muestra «autor: …» en la fuente.
 - **Pruebas:** unitarias 464, con la atribución (4); e2e: una tarea de Apify ligada a un autor del catálogo, al
   ejecutarse, deja la publicación con ese autor. Batería completa: 81 pasan, 11 omitidas.
+- **Pruebas con fecha vencida:** `outbox.test.sql` y `report_jobs.test.sql` fijaban el reloj del trabajador en el
+  1 dic 2026 a mediodía, pero los envíos y trabajos se encolan para `now()`. Desde esa fecha ya no había nada que
+  tomar, y la prueba `db` fallaba también en `main`. El reloj fijo pasa al 2099, con lo mismo que comprobar (horas
+  de silencio, reintentos, etapas).
 - **Activación:** deploy; sin SQL. En Fuentes, editar la fuente que lee el perfil y elegir el autor.
 
 ## Selectores completos y confirmaciones propias (27 nov 2026, base `8cb364f`)

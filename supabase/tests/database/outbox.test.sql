@@ -14,9 +14,10 @@ create function pg_temp.login(p_user uuid) returns void language sql as $$
 $$;
 create temp table ids (k text primary key, v uuid) on commit drop;
 grant all on ids to service_role, authenticated;
--- 12:00 in Mexico City, outside quiet hours (22–7).
+-- 12:00 in Mexico City, outside quiet hours (22–7). Far in the future: messages are queued
+-- for now(), so a fixed date that has already passed would find nothing to claim.
 create function pg_temp.noon(p_minutes integer default 0) returns timestamptz language sql as $$
-  select '2026-12-01 12:00-06'::timestamptz + make_interval(mins => p_minutes)
+  select '2099-12-01 12:00-06'::timestamptz + make_interval(mins => p_minutes)
 $$;
 
 select pg_temp.service();
@@ -92,11 +93,11 @@ insert into ids values ('night', public.enqueue_outbox('00000000-0000-4000-a000-
   'obras@monitoreo.test', '{}', 'normal', '00000000-0000-4000-d000-000000000003'));
 insert into ids values ('crit', public.enqueue_outbox('00000000-0000-4000-a000-000000000001', 'test:emergency:2:email', 'emergency', 'email',
   'obras@monitoreo.test', '{}', 'critical', '00000000-0000-4000-d000-000000000003'));
-select is((select array_agg(id::text) from public.claim_outbox('worker-n', 10, 60, '2026-12-01 23:30-06')
+select is((select array_agg(id::text) from public.claim_outbox('worker-n', 10, 60, '2099-12-01 23:30-06')
            where id in ((select v from ids where k = 'night'), (select v from ids where k = 'crit'))),
   array[(select v from ids where k = 'crit')::text], 'at 23:30 only the critical message goes out');
 reset role;
-select is((select array[status, deferred_reason, (next_attempt_at = '2026-12-02 07:00-06'::timestamptz)::text] from public.outbox where id = (select v from ids where k = 'night')),
+select is((select array[status, deferred_reason, (next_attempt_at = '2099-12-02 07:00-06'::timestamptz)::text] from public.outbox where id = (select v from ids where k = 'night')),
   array['pending', 'quiet_hours', 'true'], 'the normal one waits until 7:00, not dropped');
 
 -- Hourly limit: six normal messages already sent to the address.
